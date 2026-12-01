@@ -52,6 +52,20 @@ static inline L9963E::Config chainConfig()
         .vtref(L9963E_VTREF_ON); // VTREF on: GPIO/NTC measurements
 }
 
+/// one line describing a dual-ring check result
+static inline void printRing(const l9963e_ring_status_t &rs)
+{
+    if (!rs.checked) {
+        OUT("ring: not checked\n");
+    } else if (rs.intact) {
+        OUT("ring: intact (bottom 0x%lX, top reaches device %u)\n", (unsigned long)rs.bottom_mask, CHAIN_N_DEVICES);
+    } else {
+        // cable k: 0 = bottom L9963T - device 1, k = device k - device k+1, n = device n - top L9963T
+        OUT("ring: OPEN above device %u, bottom 0x%lX, via top 0x%lX, lost 0x%lX\n", rs.open_after,
+            (unsigned long)rs.bottom_mask, (unsigned long)rs.route_top, (unsigned long)rs.lost_mask);
+    }
+}
+
 /// "BNE", "TXEN" or "none": the answer strategy the pins allow
 static inline const char *linkStrategy(const l9963e_esp32_cfg_t &hw)
 {

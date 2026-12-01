@@ -64,6 +64,8 @@ static void cmdHelp()
         "  stats / resetstats    link statistics\n"
         "  link <bne|txen|none>  restart using only these L9963T pins (others act as hard-wired)\n"
         "  clock <hz>            restart with another SPI clock\n"
+        "  ring <on|off>         restart with / without the top L9963T (dual ring, RING_PIN_*)\n"
+        "  ring                  ring check: intact or where it is open, routing\n"
         "  pins                  configured pins and FAULT input\n",
         CHAIN_N_DEVICES);
     ok();
@@ -119,10 +121,11 @@ static void printStats()
 {
     const l9963e_stats_t &s = bms.stats();
     OUT("frames %lu txn %lu crc %lu echo %lu special %lu timeout %lu burst %lu readback %lu retries %lu resyncs %lu "
-        "gsw %lu rolling %lu\n",
+        "gsw %lu rolling %lu ringswitch %lu failover %lu\n",
         (unsigned long)s.frames, (unsigned long)s.txn, (unsigned long)s.crc, (unsigned long)s.echo,
         (unsigned long)s.special, (unsigned long)s.timeout, (unsigned long)s.burst, (unsigned long)s.readback,
-        (unsigned long)s.retries, (unsigned long)s.resyncs, (unsigned long)s.gsw_fault, (unsigned long)s.rolling);
+        (unsigned long)s.retries, (unsigned long)s.resyncs, (unsigned long)s.gsw_fault, (unsigned long)s.rolling,
+        (unsigned long)s.ring_switches, (unsigned long)s.ring_failovers);
 }
 
 static void restart()
@@ -325,6 +328,29 @@ static void execute(char *line)
         } else {
             err("reads failed");
         }
+    } else if (!strcmp(cmd, "ring")) {
+        if (a1 != nullptr && (!strcmp(a1, "on") || !strcmp(a1, "off"))) {
+            if (!strcmp(a1, "on")) {
+                bms.ring(boardRingPins());
+            } else {
+                bms.noRing();
+            }
+            restart();
+            return;
+        }
+        if (!needChain()) {
+            return;
+        }
+        if (!bms.ringEnabled()) {
+            err("no ring (ring on)");
+            return;
+        }
+        l9963e_ring_status_t rs;
+        const L9963E::Status st = bms.ringCheck(rs);
+        printRing(rs);
+        OUT("ring switches %lu failovers %lu\n", (unsigned long)bms.stats().ring_switches,
+            (unsigned long)bms.stats().ring_failovers);
+        status(st);
     } else if (!strcmp(cmd, "sleep")) {
         status(bms.chain().sleep());
     } else {

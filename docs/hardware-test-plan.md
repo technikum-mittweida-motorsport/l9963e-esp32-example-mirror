@@ -2,7 +2,8 @@
 
 Ziel: Nachweisen, dass `l9963e-lib` + `l9963e-esp32` auf einem echten ESP32 mit L9963T und
 L9963E-Kette funktionieren: Start, Messen, alle drei Pin-Strategien, Geschwindigkeitswechsel,
-Diagnose, Balancing, die 14 HIL-Tests der Library, Dauerlauf und Störfälle.
+Diagnose, Balancing, die 14 HIL-Tests der Library, Dauerlauf, Störfälle und der Dual Access Ring
+(T10, zweiter L9963T oben an der Kette).
 
 Der Ablauf ist so gebaut, dass Claude (oder jeder andere) die Schritte **T1–T6 und T8** vom PC aus
 allein ausführen und auswerten kann, sobald das Board per USB am Rechner hängt: flashen mit
@@ -187,6 +188,31 @@ py tools/run.py --port COMx monitor --seconds 600
 
 Der Lauf meldet hier erwartungsgemäß Exit 1 (Fehlerzeilen); entscheidend ist das Verhalten.
 
+### T10 Dual Access Ring (Mensch zieht Kabel, App `ring`)
+
+Aufbau: zweites AEK-COM-ISOSPI1 (oberer L9963T) an denselben SPI-Leitungen SCK/SDI/SDO, eigene
+Pins `RING_PIN_*` aus `board_pins.h` (S3: NCS 9, TXEN 14, BNE 16, ISOFREQ 17, DIS 18), Jumper wie
+beim unteren Board (NSLAVE auf GND, danach Versorgung aus/ein). Sein isoSPI-Ausgang geht an den
+**Port H (ISOH)** des letzten Slaves. Kabel k = zwischen Device k und k+1, Kabel 0 = unterer
+L9963T – Device 1, Kabel n = Device n – oberer L9963T.
+
+```sh
+pio run -e ring -t upload --upload-port COMx
+py tools/run.py --port COMx ring          # fragt bei jedem Kabel: ziehen, dann wieder stecken
+```
+
+| Schritt | Erwartet |
+|---|---|
+| Start | `chain ready (dual ring)`, `ring: intact` |
+| Kabel k ziehen | Messung läuft weiter (Failover), Check meldet `OPEN above device k`, über oben: Devices > k |
+| Kabel k stecken | `ring: intact`, Routing wieder komplett unten |
+| zwei Kabel ziehen (Konsole `ring`) | `lost` zeigt die Devices dazwischen |
+| Oszilloskop | BNE des oberen L9963T steigt bei Verkehr über den unteren (Antworten in beide Richtungen, DS 4.2.3) |
+
+Bestanden: `RINGTEST RESULT: PASS`. Wichtig: Der Ring ist bisher nur im Simulator getestet; das
+Modell nimmt an, dass ein Device mit `isotx_en_h = 0` auf ISOH weder sendet noch empfängt.
+Abweichungen (z. B. Antworten kommen oben nicht an) in l9963e-lib `docs/ring.md` festhalten.
+
 ### T8 ESP-IDF (automatisch)
 
 ```sh
@@ -221,6 +247,7 @@ Repo im Benutzerordner), bricht der ESP-IDF-CMake-Schritt beim Lesen der Git-Ver
 | T7 Störfälle | | | | |
 | T8 ESP-IDF | | | | |
 | T9 Oszilloskop | | | | |
+| T10 Dual Ring | | | Kabel 0..n, Failover, Rückweg | |
 
 Danach: HW-Spalte in l9963e-lib `docs/test-matrix.md` um „ESP32“ ergänzen, Befunde ins
 Agent-Gedächtnis (`agents`-Repo, Projekt `software/l9963e-esp32`), bei Bedarf neuer Tag von

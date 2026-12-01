@@ -9,6 +9,10 @@
  *   TXEN only     pipelined, last answer read without an extra frame
  *   neither       pipelined with one dummy frame per transaction
  *   ISOFREQ       needed to switch the chain to 2.66 Mbit/s (cfg isoFast())
+ *
+ * Dual access ring (app "ring", console "ring on"): a second L9963T at the ISOH port of the
+ * last device. It shares SCK/MOSI/MISO with the first one (the L9963T drives SDO only while
+ * its NCS is low) and has its own NCS and control pins: RING_PIN_*.
  */
 #ifndef BOARD_PINS_H
 #define BOARD_PINS_H
@@ -27,6 +31,13 @@
 #define PIN_TXAMP L9963E::HARDWIRED
 #define PIN_DIS 7
 #define PIN_FAULT 15
+/* top L9963T of a dual ring (second AEK-COM-ISOSPI1 on the same SPI lines) */
+#define RING_PIN_CS 9
+#define RING_PIN_TXEN 14
+#define RING_PIN_BNE 16
+#define RING_PIN_ISOFREQ 17
+#define RING_PIN_TXAMP L9963E::HARDWIRED
+#define RING_PIN_DIS 18
 #else
 /* ESP32 (WROOM, esp32dev): VSPI pins */
 #define PIN_SCK 18
@@ -39,6 +50,13 @@
 #define PIN_TXAMP L9963E::HARDWIRED
 #define PIN_DIS 32
 #define PIN_FAULT 34    /* input-only pin, fine for FAULT */
+/* top L9963T of a dual ring */
+#define RING_PIN_CS 4
+#define RING_PIN_TXEN 33
+#define RING_PIN_BNE 35  /* input-only pin, fine for BNE */
+#define RING_PIN_ISOFREQ 13
+#define RING_PIN_TXAMP L9963E::HARDWIRED
+#define RING_PIN_DIS 14
 #endif
 
 static inline L9963E::Esp32Pins boardPins()
@@ -50,6 +68,18 @@ static inline L9963E::Esp32Pins boardPins()
     p.txamp = PIN_TXAMP;
     p.dis = PIN_DIS;
     p.fault = PIN_FAULT;
+    return p;
+}
+
+/// the top transceiver of a dual ring (same SPI bus, own NCS)
+static inline L9963E::Esp32RingPins boardRingPins()
+{
+    L9963E::Esp32RingPins p(RING_PIN_CS);
+    p.txen = RING_PIN_TXEN;
+    p.bne = RING_PIN_BNE;
+    p.isofreq = RING_PIN_ISOFREQ;
+    p.txamp = RING_PIN_TXAMP;
+    p.dis = RING_PIN_DIS;
     return p;
 }
 

@@ -3,3 +3,4 @@
 sdkconfig.*
 !sdkconfig.defaults
 logs/
+__pycache__/

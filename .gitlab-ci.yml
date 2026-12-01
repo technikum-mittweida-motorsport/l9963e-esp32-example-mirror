@@ -16,7 +16,7 @@ build:
   stage: build
   parallel:
     matrix:
-      - ENV: [monitor, monitor-esp32dev, monitor-idf, bringup, console, hil]
+      - ENV: [monitor, monitor-esp32dev, monitor-idf, bringup, console, hil, ring]
   before_script:
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
     - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.hs-mittweida.de/".insteadOf "https://git.hs-mittweida.de/"

@@ -11,10 +11,13 @@ Commands
   hil                     reset, run the HIL suite, relay the operator questions, exit 0 on PASS
   console CMD [CMD ...]   send console commands (app "console"), each waits for OK / ERR
   monitor --seconds N     record the monitor app for N s, fail on link errors or failed starts
+  ring                    reset, run the guided cable test of the dual ring (app "ring"); the
+                          operator unplugs / plugs each cable when asked, exit 0 on PASS
 
 Every run is logged to logs/<command>-<time>.log (raw serial text).
 
-Operator questions of the HIL suite (">>> seen? [y/n]") are asked on the terminal. With
+Operator questions of the HIL suite (">>> seen? [y/n]") and of the ring test
+(">>> done? [y/n]") are asked on the terminal. With
 --answers-file PATH the script instead waits until PATH contains y or n (and empties it):
 that lets another program or person answer while the script runs in the background.
 """
@@ -137,6 +140,24 @@ def cmd_hil(link, args):
     return 2
 
 
+def cmd_ring(link, args):
+    for line in link.lines(6):  # banner after the reset
+        if line.startswith("READY"):
+            break
+    link.ser.write(b"t")
+    context = []
+    for line in link.lines(args.timeout):
+        context.append(line)
+        if line.strip().endswith("done? [y/n]"):
+            question = " | ".join(l.strip() for l in context[-3:-1] if l.strip())
+            link.ser.write(ask(question, args.answers_file).encode())
+        m = re.match(r"RINGTEST RESULT: (PASS|FAIL)", line)
+        if m:
+            return 0 if m.group(1) == "PASS" else 1
+    print("timeout: no RINGTEST RESULT (wrong app flashed? env ring)")
+    return 2
+
+
 def cmd_console(link, args):
     # wait for the banner after a reset, or just for the line to settle
     for line in link.lines(3 if not args.reset else 6):
@@ -190,15 +211,19 @@ def main():
     c.add_argument("--reset", action="store_true", help="reset the board first")
     m = sub.add_parser("monitor")
     m.add_argument("--seconds", type=float, default=60)
+    r = sub.add_parser("ring")
+    r.add_argument("--answers-file", help="read operator answers (y/n) from this file instead of the terminal")
     args = ap.parse_args()
 
     port = args.port or find_port()
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     log_path = os.path.join("logs", f"{args.cmd}-{stamp}.log")
-    reset = args.cmd in ("bringup", "hil", "monitor") or getattr(args, "reset", False)
+    reset = args.cmd in ("bringup", "hil", "monitor", "ring") or getattr(args, "reset", False)
     link = Link(port, args.baud, log_path, reset)
     try:
-        rc = {"bringup": cmd_bringup, "hil": cmd_hil, "console": cmd_console, "monitor": cmd_monitor}[args.cmd](
+        rc = {"bringup": cmd_bringup, "hil": cmd_hil, "console": cmd_console, "monitor": cmd_monitor, "ring": cmd_ring}[
+            args.cmd
+        ](
             link, args
         )
     except KeyboardInterrupt:
