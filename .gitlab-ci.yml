@@ -1,0 +1,25 @@
+# Compile check of all environments (no hardware).
+# l9963e-esp32 and l9963e-lib are private: the job token clones them (both allow this
+# project in Settings > CI/CD > Job token permissions).
+
+image: python:3.12-slim
+
+variables:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PLATFORMIO_CORE_DIR: "$CI_PROJECT_DIR/.platformio"
+
+cache:
+  key: platformio
+  paths: [.platformio/]
+
+build:
+  stage: build
+  parallel:
+    matrix:
+      - ENV: [monitor, monitor-esp32dev, monitor-idf, bringup, console, hil]
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
+    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@git.hs-mittweida.de/".insteadOf "https://git.hs-mittweida.de/"
+    - pip install -q platformio
+  script:
+    - pio run -e "$ENV"
