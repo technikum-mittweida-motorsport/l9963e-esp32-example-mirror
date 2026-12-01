@@ -54,7 +54,7 @@ has to work on your machine first (Git Credential Manager or `glab auth login`).
 
    ```ini
    lib_deps =
-       https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.0
+       https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.1.1
    ; only if you use include/l9963e_user_cfg.h:
    build_flags =
        -I include

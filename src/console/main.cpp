@@ -173,7 +173,12 @@ static void execute(char *line)
             err("pin not connected in board_pins.h");
             return;
         }
-        // TXEN released to "hard-wired": it keeps its last level (high), like a strap
+        // TXEN released to "hard-wired": drive it high like a strap to VDD (transmitter always
+        // on). Its last level is not reliable: after a TXEN fetch the library leaves it low.
+        if (hw.pin_txen < 0 && s_pins.txen >= 0) {
+            gpio_set_direction(static_cast<gpio_num_t>(s_pins.txen), GPIO_MODE_OUTPUT);
+            gpio_set_level(static_cast<gpio_num_t>(s_pins.txen), 1);
+        }
         restart();
     } else if (!strcmp(cmd, "clock")) {
         const long hz = a1 ? strtol(a1, nullptr, 0) : 0;

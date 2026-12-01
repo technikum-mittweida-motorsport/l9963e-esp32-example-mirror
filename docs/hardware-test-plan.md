@@ -36,6 +36,24 @@ Verdrahtung (Vorgabe in `include/board_pins.h`, bei anderer Belegung dort änder
 | – | Strap | TXAMP (in `board_pins.h` als `HARDWIRED`) |
 
 Fest verdrahtete Pins in `board_pins.h` auf `L9963E::HARDWIRED` setzen; die Library passt sich an.
+
+**Mit dem ST-Board AEK-COM-ISOSPI1 als L9963T** (Prüfstand 2026-12-01):
+
+- VIO an CN3 auf **3,3 V** (vom ESP32-3V3; die Beschriftung sagt „5 V“), VDD auf 5 V.
+- **JP1 (NSLAVE) auf GND, dann Versorgung aus und wieder an:** NSLAVE wird nur beim Einschalten
+  gelesen. Startet der L9963T als Master, treibt er NCS selbst auf high und sendet nichts. Die
+  NSLAVE-LED zeigt den Jumper, nicht den gelesenen Wert.
+- JP3–JP6 (TXEN, ISOFREQ, BNE, DIS) abziehen, wenn der ESP32 diese Pins über CN2 steuert.
+- JP2 (TXAMP) auf GND wie am AMS-Master.
+- isoSPI liegt am USB-A-Stecker auf den mittleren Pins 2 und 3, zum Port L (ISOLp/ISOLm) des Slaves.
+- Die Pins DIS, BNE, TXEN und SDO haben auf dem Board 10k nach GND: ein Test mit den internen
+  Pull-ups des ESP32 liest dort immer LOW und sagt nichts über die Versorgung.
+- Geht das DevKit nicht von selbst in den Download-Modus (esptool „Wrong boot mode“): BOOT halten,
+  RESET drücken, BOOT loslassen und mit `board_upload.before_reset = no_reset` flashen (sonst wirft
+  der Reset vor dem Upload den Chip wieder aus dem Download-Modus).
+
+Fehlersuche, wenn kein Device antwortet: LEDs am AEK-Board je Steuerpin prüfen, dann mit dem
+Oszilloskop isoSPI an TP2/TP3 (keine Pulse = der L9963T sendet nicht), dann NCS/SCK/SDI an CN1.
 Kette in `platformio.ini` (`[env]`): `CHAIN_N_DEVICES`, `CHAIN_CELL_MASK`, `CHAIN_CELL_MIN_MV/MAX_MV`.
 
 **Sicherheit:** nur Niedervolt-Aufbau (Zellsimulator oder einzelne Module). Balancing (T4, T5)
