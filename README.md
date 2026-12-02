@@ -122,6 +122,10 @@ user folder), the ESP-IDF CMake step fails while reading the git version (`git-d
 Build with `GIT_CEILING_DIRECTORIES` set to that folder, in PowerShell
 `$env:GIT_CEILING_DIRECTORIES="C:\Users\<you>"`.
 
+## Contributing
+
+Issues and merge requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 GPL-3.0-or-later, see [LICENSE](LICENSE) and [LICENSE-TMM.md](LICENSE-TMM.md).
