@@ -37,9 +37,8 @@ returns exit code 0 on success: `bringup`, `hil` (relays the two operator questi
 relays the unplug / plug requests). Logs go to `logs/`.
 The complete bench procedure: [docs/hardware-test-plan.md](docs/hardware-test-plan.md).
 
-The libraries are private repositories on the HS Mittweida GitLab. PlatformIO clones them
-with your git, so `git clone https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-lib.git`
-has to work on your machine first (Git Credential Manager or `glab auth login`).
+The libraries are public on gitlab.com; PlatformIO clones them with your git (it has to be on
+the `PATH`).
 
 ## Files to adapt
 
@@ -56,7 +55,7 @@ has to work on your machine first (Git Credential Manager or `glab auth login`).
 
    ```ini
    lib_deps =
-       https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32.git#v0.2.0
+       https://gitlab.com/tm-motorsport/l9963e-esp32.git#v0.2.1
    ; only if you use include/l9963e_user_cfg.h:
    build_flags =
        -I include
@@ -111,7 +110,7 @@ power-up with an open cable the devices above it cannot be numbered - the start 
 without ring.
 
 Port options, pin strategies and the first hardware test:
-[l9963e-esp32 README](https://git.hs-mittweida.de/tmm-racedeveloping/software/accumulator-management-system/l9963e-esp32).
+[l9963e-esp32 README](https://gitlab.com/tm-motorsport/l9963e-esp32).
 Library documentation: l9963e-lib `docs/`.
 
 ## ESP-IDF
